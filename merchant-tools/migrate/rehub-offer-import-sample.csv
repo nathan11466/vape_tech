@@ -1,0 +1,7 @@
+id,store,title,coupon_code,discount,expires,destination_url,button_text,description,disclaimer,verified,status,logo_url,image_url,price,was_price,offer_type
+VC-0001,2Fdeal,2Fdeal Coupon Code,VC10,10%,2027-03-31 23:59,https://www.2fdeal.com/,Get Code,Ten per cent off sitewide for new customers.,Excludes clearance.,2026-11-18,publish,,,,,coupon
+VC-0002,Binoid CBD,Binoid CBD Sitewide Discount,BINOID25,25%,2027-01-15 23:59,https://binoidcbd.com/,Get Code,Twenty-five per cent off the full range.,One use per customer.,2026-11-18,publish,,,,,coupon
+VC-0003,ATLRx,ATLRx Free Shipping,,Free shipping,,https://atlrx.com/,Shop Now,Free shipping on every order with no minimum.,,,publish,,,,,deal
+VC-0004,Bella Vapor,Bella Vapor Clearance Sale,,Up to 60%,2026-12-31 23:59,https://bellavapor.com/clearance,Shop Sale,Up to sixty per cent off clearance stock while it lasts.,While stocks last.,,draft,,,,,deal
+VC-0005,Botany Farms,Botany Farms $15 Off,BF15,$15,2027-02-28 23:59,https://botanyfarms.com/,Get Code,Fifteen dollars off orders over seventy-five dollars.,Minimum spend $75.,2026-11-18,publish,,,,,coupon
+VC-0006,Boundless Technology,Boundless CFC 2.0 Deal,,$40 off,2027-04-30 23:59,https://boundlesstechnology.com/products/cfc-2-0,Shop Deal,The CFC 2.0 vaporizer at forty dollars off the usual price.,,,publish,,https://example.com/cfc2.jpg,89.00,129.00,deal
