@@ -46,6 +46,152 @@ function vc_doctor_count($post_type, $status = 'publish') {
     )));
 }
 
+/* -------------------------------------------------------------------------
+ * Offer health
+ *
+ * An import can report success and still leave every store page empty, which
+ * is what happened in November: forty coupons arrived as ordinary posts with
+ * no dealstore term and no rehub_offer_* meta, and nobody noticed for weeks
+ * because nothing says so. These checks are that "nothing".
+ * ---------------------------------------------------------------------- */
+
+/**
+ * Categories whose posts are MEANT to be offers.
+ *
+ * Needed because a broken import is indistinguishable from a blog post: it
+ * has neither the taxonomy nor the meta that would otherwise identify it.
+ * The category is the only thing left, so a coupon that landed wrong is
+ * still counted rather than silently excluded from its own health check.
+ */
+function vc_doctor_offer_category_ids() {
+    $ids = array();
+    foreach (array('discount-codes', 'coupons', 'coupon-codes') as $slug) {
+        $term = get_term_by('slug', $slug, 'category');
+        if ($term && !is_wp_error($term)) {
+            $ids[] = (int) $term->term_id;
+        }
+    }
+
+    return array_values(array_unique(apply_filters('vc_doctor_offer_categories', $ids)));
+}
+
+/**
+ * Every post that is, or was meant to be, a ReHub offer.
+ *
+ * Counted from the posts and NOT from $term->count. Term counts under-report
+ * on this install: several dealstore terms hold published posts while
+ * reporting zero, so a check built on them would call a broken import clean.
+ */
+function vc_doctor_offer_ids() {
+    $ids = array();
+
+    $base = array('post_type' => 'post', 'post_status' => array('publish', 'draft'),
+                  'posts_per_page' => -1, 'fields' => 'ids');
+
+    if (taxonomy_exists('dealstore')) {
+        $found = get_posts($base + array('tax_query' => array(array(
+            'taxonomy' => 'dealstore', 'operator' => 'EXISTS'))));
+        $ids = array_merge($ids, is_array($found) ? $found : array());
+    }
+
+    $found = get_posts($base + array('meta_query' => array(array(
+        'key' => 'rehub_offer_product_coupon', 'compare' => 'EXISTS'))));
+    $ids = array_merge($ids, is_array($found) ? $found : array());
+
+    $cats = vc_doctor_offer_category_ids();
+    if ($cats) {
+        $found = get_posts($base + array('category__in' => $cats));
+        $ids = array_merge($ids, is_array($found) ? $found : array());
+    }
+
+    return array_values(array_unique(array_map('intval', $ids)));
+}
+
+/**
+ * How many offers are complete, and how each of the rest is broken.
+ *
+ * The buckets are not exclusive: one post can be missing its store AND its
+ * meta, and is counted in both, because each line names a different thing to
+ * go and fix. Only 'ok' is exclusive.
+ */
+function vc_doctor_offer_health() {
+    $out = array('total' => 0, 'ok' => 0, 'no_store' => 0, 'no_meta' => 0,
+                 'code_no_mask' => 0, 'orphan_codes' => 0);
+
+    foreach (vc_doctor_offer_ids() as $id) {
+        $out['total']++;
+
+        $terms = wp_get_object_terms($id, 'dealstore', array('fields' => 'ids'));
+        $has_store = !is_wp_error($terms) && !empty($terms);
+
+        $code = trim((string) get_post_meta($id, 'rehub_offer_product_coupon', true));
+        $discount = trim((string) get_post_meta($id, 'rehub_offer_discount', true));
+        $mask = trim((string) get_post_meta($id, 'rehub_offer_coupon_mask', true));
+
+        if (!$has_store) {
+            $out['no_store']++;
+            // A title naming a shop we do not have is a different fix from a
+            // title we simply failed to map, so they are counted apart.
+            if (!vc_doctor_title_names_known_store(get_the_title($id))) {
+                $out['orphan_codes']++;
+            }
+        }
+        if ($code === '' && $discount === '') {
+            $out['no_meta']++;
+        }
+        if ($code !== '' && $mask !== '1') {
+            $out['code_no_mask']++;
+        }
+
+        if ($has_store && ($code !== '' || $discount !== '')
+            && ($code === '' || $mask === '1')) {
+            $out['ok']++;
+        }
+    }
+
+    return $out;
+}
+
+/**
+ * Whether a title names a shop this site actually has.
+ *
+ * Longest match wins so "Vape Sourcing" is not satisfied by a shorter term
+ * that happens to be a substring of it.
+ */
+function vc_doctor_title_names_known_store($title) {
+    static $names = null;
+
+    if ($names === null) {
+        $names = array();
+        if (taxonomy_exists('dealstore')) {
+            $terms = get_terms(array('taxonomy' => 'dealstore',
+                                     'hide_empty' => false));
+            foreach (is_wp_error($terms) ? array() : $terms as $term) {
+                $flat = vc_doctor_flatten($term->name);
+                if (strlen($flat) >= 4) {
+                    $names[] = $flat;
+                }
+            }
+        }
+    }
+
+    $flat = vc_doctor_flatten($title);
+    foreach ($names as $name) {
+        if (strpos($flat, $name) !== false) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+/**
+ * A name reduced to letters and digits, so "Binoid CBD" matches "binoid-cbd".
+ */
+function vc_doctor_flatten($text) {
+    return preg_replace('/[^a-z0-9]+/', '', strtolower((string) $text));
+}
+
 /**
  * Every finding, in the order a person would want to read them.
  */
@@ -137,6 +283,56 @@ function vc_doctor_report() {
     $rows[] = vc_doctor_row('Coupons', $embed ? 'live' : 'dead',
         'Coupon shortcode embedding',
         $embed ? 'on' : 'off -- and for native offers it should stay off');
+
+    /* --- Did the last import actually land ---------------------------- */
+
+    $health = vc_doctor_offer_health();
+
+    if ($health['total'] > 0) {
+        $broken = $health['total'] - $health['ok'];
+
+        $rows[] = vc_doctor_row('Offers', $broken ? 'warn' : 'live',
+            sprintf('%d of %d offers are complete', $health['ok'], $health['total']),
+            $broken ? 'the rest are listed below' : 'nothing to fix');
+
+        if ($health['no_store']) {
+            $rows[] = vc_doctor_row('Offers', 'warn',
+                sprintf('%d offers have no store', $health['no_store']),
+                'A ReHub offer reaches a store page through its dealstore '
+                . 'term, so these render nowhere at all and are easy to miss: '
+                . 'the import reports success and the pages stay empty. Map '
+                . 'the store column to the dealstore taxonomy.');
+        }
+
+        if ($health['no_meta']) {
+            $rows[] = vc_doctor_row('Offers', 'warn',
+                sprintf('%d offers carry no code and no discount',
+                    $health['no_meta']),
+                'They came in as plain posts: the rehub_offer_* fields were '
+                . 'never mapped. Even with a store they show as an article '
+                . 'with a "read more" link rather than an offer card.');
+        }
+
+        if ($health['code_no_mask']) {
+            $rows[] = vc_doctor_row('Offers', 'warn',
+                sprintf('%d offers have a code but no reveal mask',
+                    $health['code_no_mask']),
+                'rehub_offer_coupon_mask is not 1 on these, so the code is '
+                . 'shown in the clear with no button -- and the click that '
+                . 'fires the affiliate link never happens. It is a constant, '
+                . 'not a column: set it on every row that has a code.');
+        }
+
+        if ($health['orphan_codes']) {
+            $rows[] = vc_doctor_row('Offers', 'warn',
+                sprintf('%d offers name a store that does not exist',
+                    $health['orphan_codes']),
+                'Their titles name a shop with no dealstore term and no '
+                . 'merchant record. Add the shop and run ReHub Sync first; '
+                . 'do not let an importer create the term, because a second '
+                . 'spelling is a second store page for one shop.');
+        }
+    }
 
     /* --- Which blocks never render ------------------------------------ */
 

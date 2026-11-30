@@ -34,10 +34,51 @@ function add_action() {}
 function add_shortcode() {}
 function add_submenu_page() {}
 function post_type_exists($t) { return false; }
-function taxonomy_exists($t) { return false; }
-function get_posts($a = array()) { return array(); }
-function get_terms($a = array()) { return array(); }
+function taxonomy_exists($t) { return $t === 'dealstore' && !empty($GLOBALS['dealstore']); }
 function get_term_meta() { return ''; }
+function is_wp_error($t) { return false; }
+
+/* --- A tiny store of posts, so the offer checks have something to read ---
+ *
+ * $GLOBALS['posts'] holds id => array('store' => bool, 'code' => '',
+ * 'discount' => '', 'mask' => '', 'cats' => array(), 'title' => '').
+ */
+$GLOBALS['posts'] = array();
+$GLOBALS['dealstore'] = array();
+$GLOBALS['cat_by_slug'] = array();
+
+function get_posts($a = array()) {
+    $out = array();
+    foreach ($GLOBALS['posts'] as $id => $p) {
+        if (isset($a['tax_query']) && empty($p['store'])) { continue; }
+        if (isset($a['meta_query']) && ($p['code'] ?? '') === '') { continue; }
+        if (isset($a['category__in'])
+            && !array_intersect($a['category__in'], $p['cats'] ?? array())) { continue; }
+        $out[] = $id;
+    }
+    return $out;
+}
+function get_term_by($field, $value, $tax) {
+    if ($tax !== 'category') { return false; }
+    return isset($GLOBALS['cat_by_slug'][$value])
+        ? (object) array('term_id' => $GLOBALS['cat_by_slug'][$value]) : false;
+}
+function get_terms($a = array()) {
+    $out = array();
+    foreach ($GLOBALS['dealstore'] as $name) { $out[] = (object) array('name' => $name); }
+    return $out;
+}
+function wp_get_object_terms($id, $tax, $a = array()) {
+    return !empty($GLOBALS['posts'][$id]['store']) ? array(99) : array();
+}
+function get_post_meta($id, $key, $single = false) {
+    $p = $GLOBALS['posts'][$id] ?? array();
+    $map = array('rehub_offer_product_coupon' => 'code',
+                 'rehub_offer_discount' => 'discount',
+                 'rehub_offer_coupon_mask' => 'mask');
+    return isset($map[$key]) ? ($p[$map[$key]] ?? '') : '';
+}
+function get_the_title($id) { return $GLOBALS['posts'][$id]['title'] ?? ''; }
 function trailingslashit($s) { return rtrim($s, '/') . '/'; }
 function esc_html($s) { return $s; }
 function __($s, $d = null) { return $s; }
@@ -123,7 +164,100 @@ $rows = law_rows();
 check('even a stored URL identical to the derived one is reported',
     $rows[0]['state'] === 'warn', $rows[0]['state'] . ': ' . $rows[0]['what']);
 
+/* --- Offer health -------------------------------------------------------
+ *
+ * The November import is the case to pin: forty coupons arrived as ordinary
+ * posts, no dealstore term and no rehub_offer_* meta, and nothing said so.
+ * ---------------------------------------------------------------------- */
+
+$GLOBALS['options'] = array();
+$GLOBALS['dealstore'] = array('2Fdeal', 'Binoid CBD', 'VaporDNA');
+$GLOBALS['cat_by_slug'] = array('discount-codes' => 12);
+
+/* One of each shape. */
+$GLOBALS['posts'] = array(
+    // Complete: store, code, mask.
+    1 => array('store' => true,  'code' => 'VC10', 'discount' => '10%',
+               'mask' => '1', 'cats' => array(12), 'title' => '2Fdeal Coupon Code'),
+    // Complete deal: store, discount, no code so no mask needed.
+    2 => array('store' => true,  'code' => '',     'discount' => 'Free shipping',
+               'mask' => '',  'cats' => array(12), 'title' => 'Binoid CBD Free Shipping'),
+    // The November shape: in the coupon category and nothing else.
+    3 => array('store' => false, 'code' => '',     'discount' => '',
+               'mask' => '',  'cats' => array(12), 'title' => 'VaporDNA Coupon Code'),
+    // Names a shop that does not exist here.
+    4 => array('store' => false, 'code' => '',     'discount' => '',
+               'mask' => '',  'cats' => array(12), 'title' => 'Element Vape Coupon'),
+    // Has a code but nobody set the mask: a code with no button.
+    5 => array('store' => true,  'code' => 'ABC1', 'discount' => '5%',
+               'mask' => '',  'cats' => array(12), 'title' => 'VaporDNA Coupon Code'),
+);
+
+$h = vc_doctor_offer_health();
+
+check('every offer-shaped post is counted, however broken',
+    $h['total'] === 5, json_encode($h));
+check('only the two complete ones count as ok',
+    $h['ok'] === 2, 'ok=' . $h['ok']);
+/* Posts 3 and 4 only. Post 5 HAS a store and is broken a different way,
+ * which is the point of keeping the buckets separate. */
+check('the two with no store are found',
+    $h['no_store'] === 2, 'no_store=' . $h['no_store']);
+check('the two with neither code nor discount are found',
+    $h['no_meta'] === 2, 'no_meta=' . $h['no_meta']);
+check('the one with a code and no mask is found',
+    $h['code_no_mask'] === 1, 'code_no_mask=' . $h['code_no_mask']);
+check('only the unknown shop counts as naming a store we do not have',
+    $h['orphan_codes'] === 1, 'orphan_codes=' . $h['orphan_codes']);
+
+/* A post with no store but a title we DO know is not an orphan: it is a
+ * mapping miss, which is a different fix, so the two must not be conflated. */
+check('a known shop with no term is a mapping miss, not an unknown shop',
+    $h['no_store'] > $h['orphan_codes'],
+    'no_store=' . $h['no_store'] . ' orphan=' . $h['orphan_codes']);
+
+/* --- The checks must survive the thing that fooled me ------------------ *
+ *
+ * I first read offer counts from $term->count and reported "2 offers" when
+ * there were more: several dealstore terms hold published posts while
+ * reporting zero. Counting posts has to be immune to that, so the store
+ * here reports nothing through term counts at all and the figures must
+ * still come out right. */
+check('offer counts do not come from term counts',
+    vc_doctor_offer_health()['total'] === 5, 'recount changed the answer');
+
+/* --- A clean site says so, and does not warn --------------------------- */
+
+$GLOBALS['posts'] = array(
+    1 => array('store' => true, 'code' => 'VC10', 'discount' => '10%',
+               'mask' => '1', 'cats' => array(12), 'title' => '2Fdeal Coupon Code'),
+);
+$clean = vc_doctor_offer_health();
+check('a clean site reports every offer ok',
+    $clean['total'] === 1 && $clean['ok'] === 1, json_encode($clean));
+
+$offerRows = array_filter(vc_doctor_report(), function ($r) {
+    return $r['area'] === 'Offers';
+});
+$warned = array_filter($offerRows, function ($r) { return $r['state'] === 'warn'; });
+check('and raises no offer warning', count($warned) === 0,
+    count($warned) . ' warnings');
+
+/* --- A site with no offers at all stays quiet -------------------------- */
+
+$GLOBALS['posts'] = array();
+$none = array_filter(vc_doctor_report(), function ($r) {
+    return $r['area'] === 'Offers';
+});
+check('a site with no offers prints no offer section at all',
+    count($none) === 0, count($none) . ' rows');
+
 /* --- The report must never be empty or malformed ----------------------- */
+
+$GLOBALS['posts'] = array(
+    1 => array('store' => false, 'code' => '', 'discount' => '',
+               'mask' => '', 'cats' => array(12), 'title' => 'Orphan'),
+);
 
 $GLOBALS['options'] = array();
 foreach (vc_doctor_report() as $i => $row) {
