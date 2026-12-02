@@ -35,14 +35,27 @@ over some amount and a clearance section.
 
 ### On asking for an exclusive
 
-Make the trade explicit rather than hoping. Something like: a public code
-gets them listed; an exclusive gets top placement on the page, the headline
-discount figure, and a mention in whatever roundup fits. That is a real
-exchange and most affiliate managers can approve it on the spot.
+Say that an exclusive drives materially more traffic and that it suits both
+sides. That is enough, and it is better than offering a menu of placements:
+a promise of "top placement" made to a hundred brands is an obligation to
+honour and track, for very little extra yield.
 
-Worth knowing: a brand that cannot issue an exclusive usually *can* issue a
-higher-value version of a public code, or an earlier start on a seasonal
-sale. Ask what they can do rather than yes-or-no.
+What is worth adding is the mechanism, because "it benefits both of us" is
+what every publisher says. One line does it, and the second half is a
+benefit to THEM rather than to us:
+
+> A shared public code is scraped onto forty sites within a day, and when it
+> converts you cannot tell which partner earned it. A code only we have means
+> our page is the only place it exists, so it ranks and it gets shared — and
+> every redemption is cleanly attributable to us.
+
+Clean attribution is something an affiliate manager is measured on, and a
+shared code makes their own reporting mushy. It is a real argument for them,
+not a dressed-up version of the ask.
+
+A brand that cannot issue an exclusive usually *can* issue a higher-value
+version of a public code, or an earlier start on a seasonal sale. Ask what
+they can do rather than yes-or-no.
 
 ## Section 2 — Who to go back to
 
@@ -141,9 +154,8 @@ Until that exists, point the form's notification at an inbox and paste the
 rows into the import sheet. The field names above are the import columns, so
 nothing is lost in the meantime.
 
-## One thing to settle before sending it to anyone
+## Before sending it to anyone
 
-A brand filling this in is giving you commercial terms, not just copy. Decide
-in advance what an exclusive earns them — top placement, the headline figure,
-a roundup slot — so the answer is the same for every brand and you are not
-negotiating from scratch each time.
+Nothing to settle, deliberately. The exclusive ask is the same sentence for
+every brand and promises no specific placement, so there is no per-brand
+arrangement to remember or honour later.
