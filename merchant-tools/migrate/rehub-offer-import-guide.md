@@ -23,7 +23,12 @@ stores rather than silently creating new ones.
 
 | column | maps to | notes |
 | --- | --- | --- |
-| `id` | — | **Your own stable key**, any format, as long as a given coupon keeps the same one forever. It is not a ReHub field. It is what lets a second import UPDATE a coupon instead of adding a duplicate: without it, re-importing a corrected sheet of 40 leaves you with 80 posts. Add it even if nothing reads it yet. |
+| `id` | — | The **WordPress post ID**, for a coupon that already exists. WP All Import matches an existing record by Title, Content, Custom Field or Post ID, and this is the one that finds posts it did not create. Blank for a coupon that is new: it will be created. |
+| `ref` | custom field `vc_coupon_ref` | **Your own key**, which outlives the post ID. Needed because post IDs are per-database: staging has 2,485 posts and production 2,439, so a sheet keyed on staging IDs matches nothing on production. Map it to a custom field on every import, and from the second import onwards match on `vc_coupon_ref` instead of the post ID. |
+
+Both columns, once. `id` makes this import find the forty posts that already
+exist; `ref` is written onto them as it goes, so every import after this one
+has a key that does not depend on which database it is run against.
 | `store` | **taxonomy `dealstore`** | Must match an existing term EXACTLY, including capitals and spaces: `Binoid CBD`, not `binoid-cbd`. This is the field whose absence hid all 39 coupons. |
 | `title` | post title | What the card shows as the offer's heading. |
 | `destination_url` | `rehub_offer_product_url` | The affiliate link the button opens. |
