@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+
+# Working data — merchant CSVs are not committed
+*.csv
+!fixture-*.csv
+# Templates are not data. A *-sample.csv holds made-up rows and exists to be
+# read, so it belongs in the repo; this rule is here because `git add -A`
+# skipped one silently and it was reported as pushed when it was not.
+!*-sample.csv
