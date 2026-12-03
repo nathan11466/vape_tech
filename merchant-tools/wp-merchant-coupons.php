@@ -59,7 +59,8 @@ function vc_merchant_brand_term($post_id = null) {
 
     if (!$term) {
         $names = array();
-        $display = trim((string) get_post_meta($post_id, 'display_brand_name', true));
+        $display = function_exists('vc_merchant_display_name')
+            ? vc_merchant_display_name($post_id) : get_the_title($post_id);
         if ($display !== '') {
             $names[] = $display;
         }

@@ -696,7 +696,7 @@ def find_review_pages(links):
 
 def process(row, args, log):
     """Fill blanks on one row. Returns a short status string."""
-    name = (row.get("brand_name") or row.get("display_brand_name") or "").strip()
+    name = (row.get("brand_name") or "").strip()
     base = (row.get("brand_url") or "").strip()
     if not base:
         return "no brand_url"
@@ -854,7 +854,7 @@ def process(row, args, log):
 
 def row_key(row):
     """What identifies a merchant in the progress file."""
-    for field in ("externalMerchantKey", "brand_url", "display_brand_name",
+    for field in ("externalMerchantKey", "brand_url", "legal_name",
                   "brand_name"):
         value = (row.get(field) or "").strip()
         if value:
@@ -932,7 +932,7 @@ def main():
     targets = rows
     if args.only:
         targets = [r for r in rows if args.only.lower() in
-                   ((r.get("brand_name") or "") + " " + (r.get("display_brand_name") or "")).lower()]
+                   (r.get("brand_name") or "").lower()]
     if args.start > 0:
         targets = targets[args.start:]
     if args.limit > 0:
@@ -956,7 +956,7 @@ def main():
     total = len(targets)
 
     for index, row in enumerate(targets, 1):
-        name = (row.get("brand_name") or row.get("display_brand_name") or "?")[:34]
+        name = (row.get("brand_name") or "?")[:34]
         key = row_key(row)
         if key and key in already:
             print(f"[{index}/{total}] {name:<34} already done")

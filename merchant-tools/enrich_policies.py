@@ -64,7 +64,7 @@ def store_url(row):
 
 
 def label(row):
-    for field in ("display_brand_name", "externalMerchantKey"):
+    for field in ("brand_name", "externalMerchantKey"):
         value = (row.get(field) or "").strip()
         if value:
             return value

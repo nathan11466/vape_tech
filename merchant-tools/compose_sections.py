@@ -365,7 +365,7 @@ def compose_row(row, boilerplate_fields, brand=None):
 
     Returns a dict of field -> origin describing what happened.
     """
-    brand = brand or (row.get("display_brand_name") or row.get("brand_name") or "This merchant").strip()
+    brand = brand or (row.get("brand_name") or "This merchant").strip()
     # Boilerplate fields are excluded as fact sources so generic phrasing is
     # never mined and re-emitted as if it were merchant-specific.
     facts = extract_facts(row, skip_fields=set(boilerplate_fields))

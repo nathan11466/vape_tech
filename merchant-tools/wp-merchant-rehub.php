@@ -350,9 +350,9 @@ function vc_rehub_coupon_embed($post_id) {
 /**
  * Which column the ReHub store name comes from.
  *
- * Empty means the default: display_brand_name, falling back to the post
- * title. Any importer column can be chosen instead, because which one holds
- * the public-facing name differs by dataset.
+ * Empty means the default: the post title, which is brand_name. Any
+ * importer column can be chosen instead, because which one holds the
+ * public-facing name differs by dataset.
  */
 function vc_rehub_name_source() {
     return (string) apply_filters('vc_rehub_name_source',
@@ -362,9 +362,8 @@ function vc_rehub_name_source() {
 /**
  * The store name for a merchant, from whichever column is configured.
  *
- * Falls back through the chosen column, then display_brand_name, then the
- * post title -- so a store with the chosen column blank still gets a name
- * rather than being skipped.
+ * Falls back from the chosen column to the post title, so a store with the
+ * chosen column blank still gets a name rather than being skipped.
  */
 function vc_rehub_store_name($post_id) {
     $source = vc_rehub_name_source();
@@ -838,7 +837,7 @@ function vc_rehub_screen() {
                         <?php $current_source = vc_rehub_name_source(); ?>
                         <select name="name_source" id="name_source">
                             <option value=""<?php selected($current_source, ''); ?>>
-                                <?php esc_html_e('display_brand_name, else the post title (default)', 'vc-merchant'); ?>
+                                <?php esc_html_e('the post title, which is brand_name (default)', 'vc-merchant'); ?>
                             </option>
                             <option value="__post_title"<?php selected($current_source, '__post_title'); ?>>
                                 <?php esc_html_e('the post title', 'vc-merchant'); ?>

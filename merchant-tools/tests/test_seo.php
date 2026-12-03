@@ -127,8 +127,8 @@ $month = date('F Y');
  * A merchant with a verified code
  * ---------------------------------------------------------------------- */
 
+$GLOBALS['titles'][1] = 'Vape Street';
 $GLOBALS['meta'][1] = array(
-    'display_brand_name' => 'Vape Street',
     'publish_status' => 'Ready',
     'offer_display_mode' => 'verified_code',
     'best_offer_summary' => '15% off all devices (code DEVICE15)',
@@ -193,8 +193,8 @@ check('Offer carries the discount figure when the text has one',
  * click bounces straight back.
  * ---------------------------------------------------------------------- */
 
+$GLOBALS['titles'][2] = 'ZenCBD+';
 $GLOBALS['meta'][2] = array(
-    'display_brand_name' => 'ZenCBD+',
     'publish_status' => 'Needs review',
     'offer_display_mode' => 'no_code_confirmed',
     'best_offer_summary' => 'Exclusive discounts via email sign-up',
@@ -214,8 +214,8 @@ check('no FAQPage node when there are no FAQs', !in_array('FAQPage', $types2));
  * Grade is advisory; WordPress post status is the only gate
  * ---------------------------------------------------------------------- */
 
+$GLOBALS['titles'][3] = 'ugovape';
 $GLOBALS['meta'][3] = array(
-    'display_brand_name' => 'ugovape',
     'publish_status' => 'Hold',
     'offer_display_mode' => 'best_deal',
     'best_offer_summary' => 'Clearance bundles',

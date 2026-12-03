@@ -60,25 +60,13 @@ function vc_storepage_merchant_for_term($term) {
         return (int) $found[0];
     }
 
-    // Fallback: the display name, then the post title. Deliberately exact
-    // rather than fuzzy -- guessing which store a page is about would put
-    // one merchant's shipping policy on another's page.
+    // Fallback: the post title. Deliberately exact rather than fuzzy --
+    // guessing which store a page is about would put one merchant's shipping
+    // policy on another's page. There used to be a display_brand_name lookup
+    // before this one; brand_name is the public name now, so the title is it.
     $name = trim((string) $term->name);
     if ($name === '') {
         return 0;
-    }
-
-    $by_display = get_posts(array(
-        'post_type'        => vc_merchant_post_types(),
-        'post_status'      => array('publish', 'draft', 'pending', 'private'),
-        'posts_per_page'   => 1,
-        'fields'           => 'ids',
-        'meta_key'         => 'display_brand_name',
-        'meta_value'       => $name,
-        'suppress_filters' => false,
-    ));
-    if (!empty($by_display)) {
-        return (int) $by_display[0];
     }
 
     $page = get_page_by_title($name, OBJECT, vc_merchant_post_types());

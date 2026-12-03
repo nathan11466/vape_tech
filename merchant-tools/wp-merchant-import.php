@@ -43,7 +43,7 @@ function vc_merchant_import_meta_keys() {
         'age_verification_required', 'company_trust_info',
         // Columns added by enrich_merchants.py
         'service_locations', 'primary_service_location', 'ships_to_countries',
-        'alternative_brand_names', 'display_brand_name', 'contact_email', 'contact_page_url',
+        'alternative_brand_names', 'legal_name', 'contact_email', 'contact_page_url',
         'contact_method', 'contact_verified_at', 'contact_source_url', 'fact_source_url',
         'fact_last_verified', 'content_confidence', 'publish_status', 'offer_display_mode',
         'content_score', 'low_confidence_fields', 'review_notes', 'section_origins',
@@ -253,11 +253,12 @@ function vc_merchant_import_csv($path, $dry_run = false, $limit = 0, $publish = 
     // Strip a UTF-8 BOM from the first header cell if present.
     $header[0] = preg_replace('/^\xEF\xBB\xBF/', '', $header[0]);
 
-    // Either column can carry the name. Some exports drop brand_name and keep
-    // only display_brand_name, which is the public-facing name anyway -- and
-    // refusing the whole file over that is a bad trade.
+    // brand_name is the public name. It used to fall back to a
+    // display_brand_name column, which existed because brand_name sometimes
+    // held a legal entity; legal_name holds that now, so there is one name
+    // column and nothing to choose between.
     $name_column = '';
-    foreach (array('brand_name', 'display_brand_name') as $candidate) {
+    foreach (array('brand_name') as $candidate) {
         if (in_array($candidate, $header, true)) {
             $name_column = $candidate;
             break;
@@ -266,7 +267,7 @@ function vc_merchant_import_csv($path, $dry_run = false, $limit = 0, $publish = 
     if ($name_column === '') {
         fclose($fh);
         return new WP_Error('vc_bad_header',
-            'No brand_name or display_brand_name column found - is this the enriched CSV?');
+            'No brand_name column found - is this the merchant CSV?');
     }
 
     $tally = array('created' => 0, 'updated' => 0, 'skipped' => 0, 'failed' => 0,

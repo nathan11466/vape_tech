@@ -260,7 +260,7 @@ def state_facts(rows):
     us_shipping = 0
 
     for row in rows:
-        name = (row.get("display_brand_name") or "").strip()
+        name = (row.get("brand_name") or "").strip()
         terms = [t.strip() for t in (row.get("ships_to_terms") or "").split("|")]
         if "United States" in terms:
             us_shipping += 1
@@ -347,7 +347,7 @@ def check(path):
     """Returns a list of problems; empty means the copy matches the data."""
     rows = load(path)
     ships, excluded, us_shipping = state_facts(rows)
-    known = {(r.get("display_brand_name") or "").strip() for r in rows}
+    known = {(r.get("brand_name") or "").strip() for r in rows}
     known.discard("")
     figures = site_figures(rows, us_shipping)
     problems = []

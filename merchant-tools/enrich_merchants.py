@@ -52,7 +52,7 @@ NEW_COLUMNS = [
     "primary_service_location",
     "ships_to_countries",
     "alternative_brand_names",
-    "display_brand_name",
+    "legal_name",
     "brand_dot_com",         # bare domain for link text: voopoo.com
     "contact_email",
     "contact_page_url",
@@ -425,8 +425,10 @@ def main():
             row.setdefault(column, "")
 
         # Default the public display name to the brand name when unset.
-        if not (row.get("display_brand_name") or "").strip():
-            row["display_brand_name"] = row.get("brand_name", "")
+        # brand_name is the public name. There used to be a
+        # display_brand_name column filled from it here, which meant a row
+        # whose brand_name held a legal entity published that entity. The
+        # entity lives in legal_name now and nothing copies it outward.
 
         # Rebuild boilerplate sections from this merchant's own facts BEFORE
         # grading, so the grade reflects the copy that will actually publish.
@@ -480,13 +482,13 @@ def main():
 
         if status != "Ready":
             review_rows.append({
-                # display_brand_name is filled above from brand_name when
+                # brand_name is the public name when
                 # it is blank, so it is the one column certain to hold a
                 # name. Reading brand_name directly left this report, and
                 # the whole review queue, with a blank name column for any
                 # file exported without that column -- which is every file
                 # exported from the live site.
-                "brand_name": (row.get("display_brand_name")
+                "brand_name": (row.get("brand_name")
                                or row.get("brand_name", "")),
                 "content_score": score,
                 "publish_status": status,

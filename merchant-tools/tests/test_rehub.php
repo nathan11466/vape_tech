@@ -126,9 +126,11 @@ class Redirected extends Exception {
     public $url, $code;
     function __construct($u, $c) { parent::__construct('r'); $this->url = $u; $this->code = $c; }
 }
+// Matches the real one: the post title, nothing else. It used to prefer a
+// display_brand_name column; that column is gone, and a stub that kept the
+// old chain would assert against behaviour the plugin no longer has.
 function vc_merchant_display_name($id = null) {
-    $d = trim((string) get_post_meta($id, 'display_brand_name', true));
-    return $d !== '' ? $d : get_the_title($id);
+    return get_the_title($id);
 }
 function vc_merchant_seo_title($id = null) { return vc_merchant_display_name($id) . ' Coupon Codes'; }
 function vc_merchant_offer_mode($id = null) {
@@ -154,9 +156,13 @@ function check($l, $c, $d = '') {
 }
 
 function store($id, $extra = array()) {
-    $GLOBALS['titles'][$id] = 'VooPoo';
+    // A store's name is its post title now, so a fixture that names a store
+    // sets the title. The 'name' key below exists because a dozen cases pass
+    // a different name in to check which one the code picks up; it used to be
+    // display_brand_name, which is no longer a column at all.
+    $GLOBALS['titles'][$id] = array_key_exists('name', $extra) ? $extra['name'] : 'VooPoo';
+    unset($extra['name']);
     $GLOBALS['meta'][$id] = array_merge(array(
-        'display_brand_name' => 'VooPoo',
         'brand_url'          => 'https://voopoo.com',
         'brand_logo_url'     => 'https://cdn.x.com/voopoo.png',
         'coupon_intro'       => 'VooPoo run frequent sitewide sales.',
@@ -285,7 +291,7 @@ check('re-syncing does not create a second term for the same store',
     count($GLOBALS['terms']) === $before, count($GLOBALS['terms']) . " vs $before");
 
 // An explicit term link overrides the name match.
-$odd = store(30, array('display_brand_name' => 'Totally Different Name'));
+$odd = store(30, array('name' => 'Totally Different Name'));
 $GLOBALS['terms'][500] = (object) array('term_id' => 500, 'name' => 'VooPoo Global',
     'taxonomy' => 'dealstore');
 update_post_meta($odd, 'rehub_dealstore_term_id', 500);
@@ -305,7 +311,7 @@ check('a merchant with no name is refused rather than creating a blank store',
 
 // Its own store name: reusing "VooPoo" would match the term created above,
 // which already has a logo, and the no-overwrite rule would rightly keep it.
-$nologo = store(50, array('brand_logo_url' => '', 'display_brand_name' => 'Logoless Store'));
+$nologo = store(50, array('brand_logo_url' => '', 'name' => 'Logoless Store'));
 $GLOBALS['filters']['vc_merchant_logo_url'][] = function ($url) {
     return $url !== '' ? $url : 'https://cdn.x.com/from-coupon-plugin.png';
 };
@@ -377,7 +383,8 @@ check('and every link now points at the ReHub store',
 
 // A store with nowhere to go must keep its own URL rather than link nowhere.
 $GLOBALS['titles'][201] = 'Never Synced';
-$GLOBALS['meta'][201] = array('display_brand_name' => 'Never Synced');
+$GLOBALS['titles'][201] = 'Never Synced';
+$GLOBALS['meta'][201] = array();
 check('an unsynced store keeps its own URL rather than linking nowhere',
     strpos(vc_merchant_permalink(201), '/stores/') !== false,
     vc_merchant_permalink(201));
@@ -484,7 +491,7 @@ $GLOBALS['options']['vc_rehub_embed_coupons'] = '1';
 check('the shortcode is embedded once the option is on',
     strpos(vc_rehub_coupon_embed($e), '[coupon_deals') === 0, vc_rehub_coupon_embed($e));
 
-$e2 = store(301, array('display_brand_name' => 'Embed Store',
+$e2 = store(301, array('name' => 'Embed Store',
                        'best_ways_to_save' => 'Watch for seasonal sales.'));
 $res2 = vc_rehub_sync_merchant($e2);
 $desc = get_term_meta($res2['term_id'], 'brand_second_description', true);
@@ -495,7 +502,7 @@ check('with the text first, so the cards sit below the prose',
     strpos($desc, 'Watch') < strpos($desc, '[coupon_deals'), $desc);
 
 // A store with no savings text should still get the cards.
-$e3 = store(302, array('display_brand_name' => 'Bare Store', 'best_ways_to_save' => ''));
+$e3 = store(302, array('name' => 'Bare Store', 'best_ways_to_save' => ''));
 $res3 = vc_rehub_sync_merchant($e3);
 check('a store with no prose still gets the coupon cards',
     strpos(get_term_meta($res3['term_id'], 'brand_second_description', true), '[coupon_deals') === 0,
@@ -503,7 +510,7 @@ check('a store with no prose still gets the coupon cards',
 
 // An unscoped shortcode would list every coupon on the site on every page.
 $GLOBALS['coupon_sc'] = '';
-$e4 = store(303, array('display_brand_name' => 'No Brand Link'));
+$e4 = store(303, array('name' => 'No Brand Link'));
 $res4 = vc_rehub_sync_merchant($e4);
 check('a store with no coupon brand embeds nothing rather than an unscoped list',
     strpos(get_term_meta($res4['term_id'], 'brand_second_description', true), '[coupon_deals') === false,
@@ -521,7 +528,7 @@ $GLOBALS['options']['vc_rehub_embed_coupons'] = '';
  * ---------------------------------------------------------------------- */
 
 $GLOBALS['options'] = array();
-$u = store(400, array('display_brand_name' => 'Update Me',
+$u = store(400, array('name' => 'Update Me',
                       'coupon_intro' => 'First version of the intro.'));
 $res = vc_rehub_sync_merchant($u);
 $ut = $res['term_id'];
@@ -581,12 +588,13 @@ check('overwrite overrules all of that',
 
 $GLOBALS['options'] = array();
 $n = store(600, array(
-    'display_brand_name'  => 'VooPoo',
+    'name'                => 'VooPoo',
     'brand_name_official' => 'VooPoo Technology Co., Ltd',
 ));
-$GLOBALS['titles'][600] = 'voopoo-raw-title';
 
-check('the default source is display_brand_name',
+// The default used to be a display_brand_name column that outranked the
+// title. The title IS the public name now, so there is nothing to outrank it.
+check('the default source is the post title',
     vc_rehub_store_name($n) === 'VooPoo', vc_rehub_store_name($n));
 
 $res = vc_rehub_sync_merchant($n);
@@ -615,7 +623,7 @@ check('the store URL is left where it was',
     ($GLOBALS['terms'][$nt]->slug ?? '') . " vs $original_slug");
 
 $GLOBALS['options']['vc_rehub_rename_slug'] = '1';
-$GLOBALS['options']['vc_rehub_name_source'] = 'display_brand_name';
+$GLOBALS['options']['vc_rehub_name_source'] = '';   // back to the title
 vc_rehub_sync_merchant($n);
 check('but it does move when that is switched on',
     ($GLOBALS['terms'][$nt]->slug ?? '') === 'voopoo',
@@ -625,9 +633,9 @@ $GLOBALS['options']['vc_rehub_rename_slug'] = '';
 /* --- Falling back rather than skipping -------------------------------- */
 
 $GLOBALS['options']['vc_rehub_name_source'] = 'brand_name_official';
-$blank = store(601, array('display_brand_name' => 'Has Display Only',
+$blank = store(601, array('name' => 'Has Display Only',
                           'brand_name_official' => ''));
-check('a store with the chosen column blank falls back to the display name',
+check('a store with the chosen column blank falls back to the title',
     vc_rehub_store_name($blank) === 'Has Display Only', vc_rehub_store_name($blank));
 
 $GLOBALS['options']['vc_rehub_name_source'] = '__post_title';
@@ -637,7 +645,7 @@ check('the post title can be chosen explicitly',
     vc_rehub_store_name(602) === 'Title Only Store', vc_rehub_store_name(602));
 
 $GLOBALS['options']['vc_rehub_name_source'] = 'alternative_brand_names';
-$none = store(603, array('display_brand_name' => '', 'alternative_brand_names' => ''));
+$none = store(603, array('name' => '', 'alternative_brand_names' => ''));
 $GLOBALS['titles'][603] = 'Fallback Title';
 check('with every source blank it falls through to the title',
     vc_rehub_store_name($none) === 'Fallback Title', vc_rehub_store_name($none));
@@ -872,7 +880,8 @@ for ($i = 1; $i <= 10; $i++) {
     $id = 800 + $i;
     $GLOBALS['query_ids'][] = $id;
     $GLOBALS['titles'][$id] = 'Store ' . $i;
-    $GLOBALS['meta'][$id] = array('display_brand_name' => 'Store ' . $i,
+    $GLOBALS['titles'][$id] = 'Store ' . $i;
+    $GLOBALS['meta'][$id] = array(
                                   'brand_url' => 'https://s' . $i . '.example');
 }
 
@@ -927,7 +936,7 @@ check('so a later press starts over rather than finding nothing to do',
 // A store that errors must be marked too, or it blocks everything behind it.
 $GLOBALS['options'] = array();
 foreach ($GLOBALS['query_ids'] as $id) { unset($GLOBALS['meta'][$id]['_vc_rehub_run']); }
-$GLOBALS['meta'][801]['display_brand_name'] = '';
+$GLOBALS['titles'][801] = '';
 $GLOBALS['titles'][801] = '';
 
 $runs = 0;

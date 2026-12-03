@@ -34,7 +34,6 @@ function vc_editor_field_groups() {
                 'help' => 'verified_code | best_deal | no_code_confirmed'),
         ),
         __('Content', 'vc-merchant') => array(
-            'display_brand_name'      => array('label' => 'Display name (used in H1)'),
             'brand_summary'           => array('label' => 'About the store', 'big' => true),
             'best_ways_to_save'       => array('label' => 'Best ways to save', 'big' => true),
             'coupon_intro'            => array('label' => 'Intro', 'big' => true),

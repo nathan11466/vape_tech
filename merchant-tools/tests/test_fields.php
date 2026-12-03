@@ -178,14 +178,15 @@ check('the alias list still holds every expected key',
 
 check('[merchant_name] renders the store name', merchant_name() === 'VooPoo', merchant_name());
 
-// display_brand_name is what readers should see; the post title is a fallback.
+// The post title IS the public name. A display_brand_name column used to
+// outrank it, which is how a legal entity could reach a page on whichever
+// row that override was left blank. Setting it now must change nothing.
 $GLOBALS['meta'][1]['display_brand_name'] = 'VooPoo Official';
-check('the display name wins over the post title',
-    merchant_name() === 'VooPoo Official', merchant_name());
-$GLOBALS['meta'][1]['display_brand_name'] = '';
-check('the post title is used when no display name is set',
+check('a stray display_brand_name no longer outranks the post title',
     merchant_name() === 'VooPoo', merchant_name());
-$GLOBALS['meta'][1]['display_brand_name'] = 'VooPoo';
+$GLOBALS['meta'][1]['display_brand_name'] = '';
+check('and the title is used when it is absent, as before',
+    merchant_name() === 'VooPoo', merchant_name());
 
 /* -------------------------------------------------------------------------
  * Escaping

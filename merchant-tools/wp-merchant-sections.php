@@ -654,6 +654,12 @@ add_shortcode('merchant_name', function ($atts) {
  * Field keys that are not post meta, resolved specially.
  */
 function vc_section_virtual_fields() {
+    /* display_brand_name is kept here as an ALIAS although it is no longer a
+     * column anyone imports. Page copy and headings written before the split
+     * may hold {display_brand_name}, and a token that stops resolving does
+     * not fail quietly -- it prints an error where a shop's name should be.
+     * Resolving it to the same name those pages already showed costs nothing
+     * and breaks nothing. */
     return array('brand_name', 'display_brand_name', 'name', 'title');
 }
 
@@ -1366,7 +1372,7 @@ add_shortcode('merchant_offer_label', function ($atts) {
 /* -------------------------------------------------------------------------
  * {field} tokens in page content
  *
- * Headings and SEO templates use {brand}, so {display_brand_name} is the
+ * Headings and SEO templates use {brand}, so {brand_name} is the
  * obvious thing to try in a page body -- and it did nothing, because content
  * only understood [merchant_field key="..."]. Two syntaxes with different
  * scopes is a trap, so content now understands both.

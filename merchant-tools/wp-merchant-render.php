@@ -164,8 +164,8 @@ function vc_merchant_block($block, $post_id, $atts = array()) {
 
     switch ($block) {
         case 'title':
-            // The H1. Uses display_brand_name, which is the canonical public
-            // name -- the post title may be the raw CSV brand_name.
+            // The H1. brand_name is the canonical public name; a legal
+            // entity, where there is one, lives in legal_name instead.
             $suffix = '';
             if (function_exists('vc_layout_get')) {
                 $suffix = trim((string) (vc_layout_get()['visual']['h1_suffix'] ?? ''));

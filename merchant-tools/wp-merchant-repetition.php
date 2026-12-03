@@ -70,7 +70,6 @@ function vc_rep_store_names($post_ids) {
     foreach ($post_ids as $post_id) {
         $candidates = array(
             get_the_title($post_id),
-            get_post_meta($post_id, 'display_brand_name', true),
             get_post_meta($post_id, '2nd_Display Name', true),
             get_post_meta($post_id, 'brand_dot_com', true),
         );

@@ -2,7 +2,7 @@
 /**
  * Plugin Name: VapingCheap Merchant Fields
  * Description: Service-location taxonomy, brand aliases, merchant contact details, and publish-gated display helpers for coupon/merchant pages.
- * Version: 1.38.1
+ * Version: 1.39.0
  * Text Domain: vc-merchant
  *
  * Companion to merchant-tools/enrich_merchants.py. The enrichment script grades
@@ -109,7 +109,7 @@ add_action('init', 'vc_register_merchant_post_type', 5);
  * a version that does not move is a version nobody can check an upload
  * against -- this one sat at 1.0.0 through twenty-one releases.
  */
-const VC_MERCHANT_VERSION = '1.38.1';
+const VC_MERCHANT_VERSION = '1.39.0';
 
 function vc_merchant_link($post_id) {
     return function_exists('vc_merchant_permalink')
@@ -334,7 +334,7 @@ register_deactivation_hook(__FILE__, function () {
 
 function vc_merchant_meta_fields() {
     return array(
-        'display_brand_name'      => 'string',
+        'legal_name'              => 'string',
         'alternative_brand_names' => 'string',
         'ships_to_countries'      => 'string',
         'primary_service_location'=> 'string',
@@ -484,10 +484,22 @@ function vc_merchant_aliases_line($post_id = null) {
  * name when no editorial display name was set.
  */
 function vc_merchant_display_name($post_id = null) {
-    $post_id = $post_id ?: get_the_ID();
-    $display = trim((string) get_post_meta($post_id, 'display_brand_name', true));
-
-    return $display !== '' ? $display : get_the_title($post_id);
+    /* The post title, which is brand_name, and nothing else.
+     *
+     * This used to prefer a display_brand_name column, on the reasoning that
+     * the post title might be a raw CSV value rather than a public name. The
+     * source sheet made that true: seventeen of its 112 rows had a legal
+     * entity in brand_name -- "HONG KONG SNBG Limited" for the shop whose own
+     * URL, logo file and FAQs all say Wotofo -- so a second column held the
+     * name a reader should see.
+     *
+     * That is now fixed at source: brand_name holds the DBA and a legal_name
+     * column holds the entity. One public name with nothing to fall back
+     * through, which is the point -- a fallback chain is how a legal entity
+     * reaches a page in the first place, quietly, on whichever row somebody
+     * left the override empty.
+     */
+    return get_the_title($post_id ?: get_the_ID());
 }
 
 /**

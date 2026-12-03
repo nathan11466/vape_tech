@@ -88,9 +88,11 @@ function get_posts() { return array(); }
 function vc_merchant_post_types() { return array('merchant'); }
 // Normally resolves to the ReHub store once handed over; here just our own.
 function vc_merchant_link($id) { return get_permalink($id); }
+// Matches the real one: the post title, nothing else. It used to prefer a
+// display_brand_name column; that column is gone, and a stub that kept the
+// old chain would assert against behaviour the plugin no longer has.
 function vc_merchant_display_name($id = null) {
-    $d = trim((string) get_post_meta($id, 'display_brand_name', true));
-    return $d !== '' ? $d : get_the_title($id);
+    return get_the_title($id);
 }
 function vc_merchant_niche_label() { return $GLOBALS['niche']; }
 class WP_Error { function get_error_message() { return 'err'; } }
