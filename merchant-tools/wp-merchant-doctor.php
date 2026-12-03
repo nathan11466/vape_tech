@@ -56,23 +56,33 @@ function vc_doctor_count($post_type, $status = 'publish') {
  * ---------------------------------------------------------------------- */
 
 /**
- * Categories whose posts are MEANT to be offers.
+ * Categories whose posts are MEANT to be offers. Empty unless configured.
  *
- * Needed because a broken import is indistinguishable from a blog post: it
- * has neither the taxonomy nor the meta that would otherwise identify it.
- * The category is the only thing left, so a coupon that landed wrong is
- * still counted rather than silently excluded from its own health check.
+ * This guessed at 'discount-codes' and similar slugs, on the reasoning that
+ * a broken import carries neither the taxonomy nor the meta that would
+ * otherwise identify it, so the category is all that is left.
+ *
+ * On the real site that was wrong in both directions. 'discount-codes' held
+ * 45 long-form coupon ARTICLES from 2020-2024, which are not offers and
+ * would all have been reported broken; meanwhile 39 of the 40 coupons from
+ * the import that prompted these checks had gone into 'vape-deals' next to
+ * 775 ordinary posts, so none of them was counted at all. Forty-four false
+ * positives and the real breakage missed.
+ *
+ * There is no category signal that works here, so this no longer invents
+ * one. A site that genuinely has a coupons-only category can name it:
+ *
+ *     add_filter('vc_doctor_offer_categories', function () {
+ *         return array(12);
+ *     });
+ *
+ * Without that the checks report only on posts that are definitely offers,
+ * which is a smaller claim and a true one.
  */
 function vc_doctor_offer_category_ids() {
-    $ids = array();
-    foreach (array('discount-codes', 'coupons', 'coupon-codes') as $slug) {
-        $term = get_term_by('slug', $slug, 'category');
-        if ($term && !is_wp_error($term)) {
-            $ids[] = (int) $term->term_id;
-        }
-    }
+    $ids = apply_filters('vc_doctor_offer_categories', array());
 
-    return array_values(array_unique(apply_filters('vc_doctor_offer_categories', $ids)));
+    return array_values(array_unique(array_map('intval', (array) $ids)));
 }
 
 /**

@@ -28,7 +28,16 @@ $GLOBALS['home'] = 'https://example.com/';
 function get_option($k, $d = false) { return $GLOBALS['options'][$k] ?? $d; }
 function update_option($k, $v) { $GLOBALS['options'][$k] = $v; return true; }
 function home_url($path = '/') { return rtrim($GLOBALS['home'], '/') . '/' . ltrim($path, '/'); }
-function apply_filters($t, $v) { return $v; }
+/* Runs the filters actually registered. It used to return $v untouched,
+ * which made every filter-based check here assert nothing -- the same trap
+ * that had already hollowed out test_layout.php once. */
+$GLOBALS['filters'] = array();
+function apply_filters($t, $v) {
+    foreach ($GLOBALS['filters'][$t] ?? array() as $fn) {
+        $v = $fn($v);
+    }
+    return $v;
+}
 function add_filter() {}
 function add_action() {}
 function add_shortcode() {}
@@ -174,6 +183,11 @@ $GLOBALS['options'] = array();
 $GLOBALS['dealstore'] = array('2Fdeal', 'Binoid CBD', 'VaporDNA');
 $GLOBALS['cat_by_slug'] = array('discount-codes' => 12);
 
+/* The category signal is off unless a site configures it. These checks run
+ * with it on, because that is the harder case; the test right after proves
+ * the default really is off. */
+$GLOBALS['filters']['vc_doctor_offer_categories'][] = function () { return array(12); };
+
 /* One of each shape. */
 $GLOBALS['posts'] = array(
     // Complete: store, code, mask.
@@ -225,6 +239,34 @@ check('a known shop with no term is a mapping miss, not an unknown shop',
  * still come out right. */
 check('offer counts do not come from term counts',
     vc_doctor_offer_health()['total'] === 5, 'recount changed the answer');
+
+/* --- The category signal must stay OFF unless asked for ---------------- *
+ *
+ * It used to guess 'discount-codes'. On the real site that category held 45
+ * long-form coupon articles from 2020-2024 -- not offers -- while 39 of the
+ * 40 coupons it was written to catch had landed in 'vape-deals' beside 775
+ * ordinary posts. Guessing produced 44 false positives and missed the real
+ * breakage, so a post that is ONLY in a category must now be invisible to
+ * these checks unless the site opts in. */
+
+$GLOBALS['filters']['vc_doctor_offer_categories'] = array();
+$GLOBALS['posts'] = array(
+    1 => array('store' => false, 'code' => '', 'discount' => '',
+               'mask' => '', 'cats' => array(12), 'title' => 'Some Coupon Article'),
+    2 => array('store' => true,  'code' => 'VC10', 'discount' => '10%',
+               'mask' => '1', 'cats' => array(12), 'title' => '2Fdeal Coupon Code'),
+);
+$off = vc_doctor_offer_health();
+check('with no category configured, a category-only post is not an offer',
+    $off['total'] === 1, 'total=' . $off['total'] . ' (should see only the real one)');
+check('and the real offer is still seen and still ok',
+    $off['ok'] === 1, 'ok=' . $off['ok']);
+
+$GLOBALS['filters']['vc_doctor_offer_categories'][] = function () { return array(12); };
+$on = vc_doctor_offer_health();
+check('a site that opts in gets the category-only post counted',
+    $on['total'] === 2, 'total=' . $on['total']);
+$GLOBALS['filters']['vc_doctor_offer_categories'] = array();
 
 /* --- A clean site says so, and does not warn --------------------------- */
 
